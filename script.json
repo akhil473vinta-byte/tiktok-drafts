@@ -1,10 +1,11 @@
 {
-  "voice": "en-US-AndrewNeural",
-  "hook": "3 dark psychology tricks people use on you every day, and you never notice.",
+  "voice": "en-US-AndrewMultilingualNeural",
+  "hook_label": "3 DARK PSYCHOLOGY TRICKS",
+  "hook": "Stop. Three tricks are being used on you right now.",
   "lines": [
-    "One: the foot in the door. A tiny request first, then a bigger one feels normal.",
-    "Two: mirroring. When someone copies your posture or words, you trust them more.",
-    "Three: the fake deadline. Urgency cuts your thinking short, so slow down.",
-    "Now you can see it coming."
+    "One. The foot in the door. A tiny yes first, then a bigger ask feels normal.",
+    "Two. Mirroring. Someone copies your posture, and you trust them more.",
+    "Three. Fake urgency. A deadline rushes your brain, so you stop thinking.",
+    "Next time you feel rushed, pause. That's the trick working."
   ]
 }
