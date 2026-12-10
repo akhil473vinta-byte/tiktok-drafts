@@ -1,12 +1,12 @@
 {
   "voice": "en-US-AndrewMultilingualNeural",
-  "hook_label": "MY CAT vs THE VACUUM",
-  "hook": "My cat just filed a formal complaint against the vacuum.",
+  "hook_label": "I TRIED TO HIDE FROM MY ALARM",
+  "hook": "I tried to hide from my alarm clock. It won.",
   "lines": [
-    "It was filed at three a.m.",
-    "The vacuum has not been notified.",
-    "The cat wants a full apology.",
-    "The cat also wants the vacuum fired.",
-    "Tag the friend who owns a cat like this."
+    "It knows where I sleep.",
+    "So I put it in the closet.",
+    "It found a way out somehow.",
+    "Now it is on my phone too.",
+    "Tag someone who lost to an alarm."
   ]
 }
