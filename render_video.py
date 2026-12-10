@@ -31,14 +31,14 @@ IMG_TIMEOUT = 45          # seconds per request
 IMG_RETRIES = 2           # retries after the first attempt
 
 PROMPTS = [
-    "editorial luxury streetwear fashion portrait, sharp jawline dramatic lighting, "
-    "dark moody studio with warm glowing terracotta amber rim light, hyperrealistic 8k",
-    "aesthetic luxury lifestyle flatlay, sleek black laptop glowing with warm orange light, "
-    "floating hundred dollar bills, dramatic shadows, cinematic 8k",
-    "futuristic minimalist luxury fashion model in black trench coat with warm amber neon accent, "
-    "confident pose, high contrast editorial photography",
-    "sleek luxury dark penthouse desk at night, glowing warm orange holographic interface, "
-    "luxury watch and cash aesthetic, photorealistic 8k",
+    "sleek dark desk at night, black laptop showing a glowing code terminal, "
+    "warm amber rim light, shallow depth of field, photorealistic 8k",
+    "close-up of a smartphone on a dark marble table showing automated notifications, "
+    "warm orange glow, moody cinematic lighting, photorealistic 8k",
+    "futuristic minimalist workspace with floating holographic workflow diagrams, "
+    "dark background, warm amber neon accents, high contrast editorial photography",
+    "dark modern home office at night, glowing dashboard screen with a deployment progress bar, "
+    "warm orange light, cinematic 8k",
 ]
 
 CAPTIONS = [
