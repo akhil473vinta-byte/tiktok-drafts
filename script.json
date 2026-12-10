@@ -1,11 +1,12 @@
 {
   "voice": "en-US-AndrewMultilingualNeural",
-  "hook_label": "3 DARK PSYCHOLOGY TRICKS",
-  "hook": "Stop. Three tricks are being used on you right now.",
+  "hook_label": "MY CAT vs THE VACUUM",
+  "hook": "My cat just filed a formal complaint against the vacuum.",
   "lines": [
-    "One. The foot in the door. A tiny yes first, then a bigger ask feels normal.",
-    "Two. Mirroring. Someone copies your posture, and you trust them more.",
-    "Three. Fake urgency. A deadline rushes your brain, so you stop thinking.",
-    "Next time you feel rushed, pause. That's the trick working."
+    "It was filed at three a.m.",
+    "The vacuum has not been notified.",
+    "The cat wants a full apology.",
+    "The cat also wants the vacuum fired.",
+    "Tag the friend who owns a cat like this."
   ]
 }
