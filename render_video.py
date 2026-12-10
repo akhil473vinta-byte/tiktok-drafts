@@ -3,6 +3,8 @@
 Pipeline:
   1. edge-tts streams each line's audio and WordBoundary events, so every word
      gets an exact start time. Lines are joined into voice.mp3 with short gaps.
+     If the requested voice fails, the script retries and then falls back to a
+     standard voice.
   2. Words are grouped into 2-3 word caption chunks. The active word is
      highlighted in yellow while the chunk is on screen.
   3. Frames are drawn with numpy (moving glow layers, vignette, film grain,
@@ -24,6 +26,8 @@ W, H, FPS = 1080, 1920, 30
 GAP_SECONDS = 0.2
 HOOK_SECONDS = 3.0
 OUT = "final_tiktok.mp4"
+FALLBACK_VOICE = "en-US-AndrewNeural"
+TTS_ATTEMPTS = 3
 CAP_TOP, CAP_BOTTOM = 760, 1160          # caption band (rows)
 PILL_TOP, PILL_BOTTOM = 150, 330         # hook card band (rows)
 PROGRESS_Y, PROGRESS_H = H - 30, 8
@@ -71,11 +75,24 @@ async def synth_line(text, voice, path):
     return words
 
 
+async def synth_with_fallback(text, voice, path):
+    """Try the requested voice a few times, then fall back to a standard voice."""
+    for candidate in [voice, FALLBACK_VOICE]:
+        for attempt in range(1, TTS_ATTEMPTS + 1):
+            try:
+                return await synth_line(text, candidate, path)
+            except Exception as exc:  # edge-tts raises several exception types
+                print(f"TTS failed with {candidate} (attempt {attempt}): {exc}")
+                await asyncio.sleep(2 * attempt)
+    raise RuntimeError("edge-tts failed for every voice")
+
+
 async def synthesize(lines, voice):
     results = []
     for i, text in enumerate(lines):
         path = f"seg_{i:02d}.mp3"
-        results.append((path, await synth_line(text, voice, path)))
+        words = await synth_with_fallback(text, voice, path)
+        results.append((path, words))
     return results
 
 
@@ -267,7 +284,7 @@ def render(timed_words, total_seconds, label):
 def main():
     with open("script.json", encoding="utf-8") as fh:
         cfg = json.load(fh)
-    voice = cfg.get("voice", "en-US-AndrewMultilingualNeural")
+    voice = cfg.get("voice", FALLBACK_VOICE)
     label = cfg.get("hook_label", "PSYCHOLOGY TRICKS").upper()
     lines = [cfg["hook"]] + list(cfg["lines"])
 
