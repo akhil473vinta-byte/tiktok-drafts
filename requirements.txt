@@ -1,3 +1,4 @@
+requests
 Pillow
 numpy
-scipy
+edge-tts
