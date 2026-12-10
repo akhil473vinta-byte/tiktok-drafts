@@ -1,8 +1,8 @@
 """14-second free TikTok edit: Pollinations.ai images, beat-synced flash cuts, synthesized beat.
 
 Everything is free and needs no API keys:
-  * Images: Pollinations.ai (HTTP GET). If a request fails or times out, a generated
-    dark amber/gold gradient is used instead.
+  * Images: Pollinations.ai (HTTP GET, 45 s timeout, 2 retries). If every attempt
+    fails, a topic-matched workflow-card background is drawn instead.
   * Audio: a bass-boosted beat with snares and hats, synthesized with NumPy and
     written as WAV with the standard library.
   * Video: frames are piped into ffmpeg (libx264 + AAC, mobile-safe flags).
@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import requests
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H, FPS = 1080, 1920, 30
 DURATION = 14.0
@@ -27,7 +27,8 @@ SEG = 3.0                               # flash cut every 3 seconds
 SR = 44100
 OUT = "final_tiktok.mp4"
 AUDIO = "beat.wav"
-IMG_TIMEOUT = float(os.environ.get("IMG_TIMEOUT", "90"))
+IMG_TIMEOUT = 45          # seconds per request
+IMG_RETRIES = 2           # retries after the first attempt
 
 PROMPTS = [
     "editorial luxury streetwear fashion portrait, sharp jawline dramatic lighting, "
@@ -70,22 +71,60 @@ def fit_cover(img):
     return img.crop((left, top, left + W, top + H))
 
 
+CARD_SETS = [
+    ["Claude", "Composio", "TikTok"],
+    ["Prompt", "Claude builds", "GitHub push"],
+    ["Gmail", "Calendar", "Todoist"],
+    ["Render", "GitHub Pages", "Post to TikTok"],
+]
+
+
 def fallback_art(seed):
-    """Dark amber/gold gradient with a glow, used when Pollinations fails."""
-    rng = np.random.default_rng(100 + seed)
-    yy = np.linspace(0, 1, H)[:, None, None]
-    top = np.array([26, 14, 4], np.float32)
-    bot = np.array([150, 86, 20], np.float32)
-    base = np.zeros((H, W, 3), np.float32)
-    base[...] = top * (1 - yy) + bot * yy
-    gy, gx = np.mgrid[0:H, 0:W].astype(np.float32)
-    cx = rng.uniform(0.3, 0.7) * W
-    cy = rng.uniform(0.25, 0.5) * H
-    d2 = (gx - cx) ** 2 + (gy - cy) ** 2
-    glow = np.exp(-d2 / (2 * (0.35 * W) ** 2))[..., None]
-    base += glow * np.array([255, 160, 40], np.float32) * 0.6
-    base += rng.normal(0, 4, (H, W, 1)).astype(np.float32)
-    return Image.fromarray(np.clip(base, 0, 255).astype(np.uint8), "RGB")
+    """Dark editorial background with Claude + Composio + TikTok workflow cards.
+
+    Used only if Pollinations fails, so it still matches the topic.
+    """
+    labels = CARD_SETS[seed % len(CARD_SETS)]
+    img = Image.new("RGBA", (W, H), (12, 9, 6, 255))
+
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse([-200, 500, W + 200, 1500], fill=(255, 150, 40, 90))
+    glow = glow.filter(ImageFilter.GaussianBlur(160))
+    img = Image.alpha_composite(img, glow)
+
+    grid = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(grid)
+    for x in range(0, W, 90):
+        gd.line([(x, 0), (x, H)], fill=(255, 180, 80, 22), width=2)
+    for y in range(0, H, 90):
+        gd.line([(0, y), (W, y)], fill=(255, 180, 80, 22), width=2)
+    img = Image.alpha_composite(img, grid)
+
+    d = ImageDraw.Draw(img)
+    accent = (255, 170, 60, 255)
+    d.text((W // 2, 260), "CLAUDE + COMPOSIO", font=font(40), fill=accent, anchor="mm")
+
+    cw, ch, gap, top = 840, 240, 150, 560
+    x0 = (W - cw) // 2
+    for i, label in enumerate(labels):
+        y0 = top + i * (ch + gap)
+        d.rounded_rectangle((x0, y0, x0 + cw, y0 + ch), radius=34,
+                            fill=(28, 20, 14, 255), outline=accent, width=4)
+        d.rounded_rectangle((x0 + 36, y0 + 40, x0 + 106, y0 + 110), radius=16, fill=accent)
+        d.text((x0 + 130, y0 + 58), label, font=font(56), fill=(255, 255, 255, 255))
+        d.rounded_rectangle((x0 + 36, y0 + 150, x0 + cw - 36, y0 + 172), radius=11,
+                            fill=(90, 70, 50, 255))
+        d.rounded_rectangle((x0 + 36, y0 + 190, x0 + cw - 240, y0 + 212), radius=11,
+                            fill=(70, 55, 40, 255))
+        if i < len(labels) - 1:
+            ax = W // 2
+            y_a, y_b = y0 + ch + 14, y0 + ch + gap - 14
+            d.line([(ax, y_a), (ax, y_b)], fill=accent, width=6)
+            d.polygon([(ax - 18, y_b - 18), (ax + 18, y_b - 18), (ax, y_b)], fill=accent)
+
+    d.text((W // 2, 1640), "One prompt. Full workflow.", font=font(44),
+           fill=(255, 255, 255, 200), anchor="mm")
+    return img.convert("RGB")
 
 
 def fetch_image(i, prompt):
@@ -93,16 +132,18 @@ def fetch_image(i, prompt):
         "https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
         + f"?width={W}&height={H}&nologo=true&seed={i}"
     )
-    for attempt in range(2):
+    for attempt in range(IMG_RETRIES + 1):
         try:
             resp = requests.get(url, timeout=IMG_TIMEOUT)
+            print(f"Image {i + 1}, attempt {attempt + 1}: HTTP {resp.status_code}, "
+                  f"{len(resp.content)} bytes")
             resp.raise_for_status()
             img = Image.open(io.BytesIO(resp.content)).convert("RGB")
-            print(f"Image {i + 1}: fetched from Pollinations ({img.width}x{img.height})")
+            print(f"Image {i + 1}: real Pollinations image loaded ({img.width}x{img.height})")
             return fit_cover(img)
         except Exception as exc:  # network error, timeout, or bad image
             print(f"Image {i + 1}, attempt {attempt + 1} failed: {exc}")
-    print(f"Image {i + 1}: using gradient fallback")
+    print(f"Image {i + 1}: all attempts failed, using workflow-card fallback")
     return fallback_art(i)
 
 
