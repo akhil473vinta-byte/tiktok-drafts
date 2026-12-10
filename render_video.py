@@ -31,22 +31,22 @@ IMG_TIMEOUT = 45          # seconds per request
 IMG_RETRIES = 2           # retries after the first attempt
 
 PROMPTS = [
-    "sleek dark desk at night, black laptop showing a glowing code terminal, "
-    "warm amber rim light, shallow depth of field, photorealistic 8k",
-    "close-up of a smartphone on a dark marble table showing automated notifications, "
-    "warm orange glow, moody cinematic lighting, photorealistic 8k",
-    "futuristic minimalist workspace with floating holographic workflow diagrams, "
-    "dark background, warm amber neon accents, high contrast editorial photography",
-    "dark modern home office at night, glowing dashboard screen with a deployment progress bar, "
-    "warm orange light, cinematic 8k",
+    "cozy bedroom at sunrise, phone on the nightstand glowing with an alarm screen, "
+    "soft golden morning light, photorealistic 8k",
+    "espresso machine pouring a shot into a white cup on a dark kitchen counter, "
+    "warm golden light, shallow depth of field, photorealistic 8k",
+    "close-up of a laptop on a wooden desk showing a neat daily summary on screen, "
+    "warm morning light, cinematic 8k",
+    "flat-lay of a paper planner and a phone showing a calendar, coffee cup beside them, "
+    "warm golden hour light, photorealistic 8k",
 ]
 
 CAPTIONS = [
-    "POV: You let Claude automate your entire life ✨",
-    "1. Builds & deploys full apps in seconds",
-    "2. Connects directly to TikTok, GitHub & Drive",
-    "3. Renders & posts videos while you sleep",
-    "Claude is actually OP. Save this setup.",
+    "POV: Your mornings run on autopilot ✨",
+    "1. Your alarm sets itself from your calendar",
+    "2. Your inbox is summarized before coffee",
+    "3. Your to-do list is ready when you sit down",
+    "Set it once. Save this for tomorrow.",
 ]
 
 FONT_CANDIDATES = [
@@ -72,15 +72,15 @@ def fit_cover(img):
 
 
 CARD_SETS = [
-    ["Claude", "Composio", "TikTok"],
-    ["Prompt", "Claude builds", "GitHub push"],
-    ["Gmail", "Calendar", "Todoist"],
-    ["Render", "GitHub Pages", "Post to TikTok"],
+    ["Alarm", "Calendar", "Wake up"],
+    ["Inbox", "Summary", "Coffee"],
+    ["Tasks", "Todoist", "Ready"],
+    ["Calendar", "Planner", "Set once"],
 ]
 
 
 def fallback_art(seed):
-    """Dark editorial background with Claude + Composio + TikTok workflow cards.
+    """Dark editorial background with topic-matched workflow cards.
 
     Used only if Pollinations fails, so it still matches the topic.
     """
@@ -102,7 +102,7 @@ def fallback_art(seed):
 
     d = ImageDraw.Draw(img)
     accent = (255, 170, 60, 255)
-    d.text((W // 2, 260), "CLAUDE + COMPOSIO", font=font(40), fill=accent, anchor="mm")
+    d.text((W // 2, 260), "AUTOPILOT MORNING", font=font(40), fill=accent, anchor="mm")
 
     cw, ch, gap, top = 840, 240, 150, 560
     x0 = (W - cw) // 2
@@ -122,7 +122,7 @@ def fallback_art(seed):
             d.line([(ax, y_a), (ax, y_b)], fill=accent, width=6)
             d.polygon([(ax - 18, y_b - 18), (ax + 18, y_b - 18), (ax, y_b)], fill=accent)
 
-    d.text((W // 2, 1640), "One prompt. Full workflow.", font=font(44),
+    d.text((W // 2, 1640), "Set it once. Done.", font=font(44),
            fill=(255, 255, 255, 200), anchor="mm")
     return img.convert("RGB")
 
