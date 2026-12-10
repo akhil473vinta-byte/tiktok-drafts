@@ -1,11 +1,10 @@
-"""14-second free TikTok edit: Pollinations.ai images, beat-synced flash cuts, synthesized beat.
+"""Six free 14-second TikTok edits in one run.
 
-Everything is free and needs no API keys:
-  * Images: Pollinations.ai (HTTP GET, 45 s timeout, 2 retries). If every attempt
-    fails, a topic-matched workflow-card background is drawn instead.
-  * Audio: a bass-boosted beat with snares and hats, synthesized with NumPy and
-    written as WAV with the standard library.
-  * Video: frames are piped into ffmpeg (libx264 + AAC, mobile-safe flags).
+Each video: four Pollinations.ai images (topic-matched prompts), beat-synced flash
+cuts, captions, and a synthesized beat. If Pollinations fails after retries, a
+topic-matched workflow-card background is drawn instead.
+
+Output: videos/<slug>.mp4 for every entry in VIDEOS.
 """
 
 import io
@@ -25,28 +24,173 @@ W, H, FPS = 1080, 1920, 30
 DURATION = 14.0
 SEG = 3.0                               # flash cut every 3 seconds
 SR = 44100
-OUT = "final_tiktok.mp4"
+OUT_DIR = "videos"
 AUDIO = "beat.wav"
 IMG_TIMEOUT = 45          # seconds per request
 IMG_RETRIES = 2           # retries after the first attempt
 
-PROMPTS = [
-    "cozy bedroom at sunrise, phone on the nightstand glowing with an alarm screen, "
-    "soft golden morning light, photorealistic 8k",
-    "espresso machine pouring a shot into a white cup on a dark kitchen counter, "
-    "warm golden light, shallow depth of field, photorealistic 8k",
-    "close-up of a laptop on a wooden desk showing a neat daily summary on screen, "
-    "warm morning light, cinematic 8k",
-    "flat-lay of a paper planner and a phone showing a calendar, coffee cup beside them, "
-    "warm golden hour light, photorealistic 8k",
-]
-
-CAPTIONS = [
-    "POV: Your mornings run on autopilot ✨",
-    "1. Your alarm sets itself from your calendar",
-    "2. Your inbox is summarized before coffee",
-    "3. Your to-do list is ready when you sit down",
-    "Set it once. Save this for tomorrow.",
+VIDEOS = [
+    {
+        "slug": "ai_tools",
+        "header": "AI TOOLS",
+        "footer": "Save this for your next busy week.",
+        "prompts": [
+            "sleek laptop on a dark desk with a glowing chat window, warm amber light, "
+            "shallow depth of field, photorealistic 8k",
+            "handwritten notes on a notebook under a warm desk lamp, dark background, "
+            "cinematic close-up, photorealistic",
+            "smartphone on a dark marble table showing a short document summary, "
+            "warm orange glow, moody lighting, photorealistic 8k",
+            "wall calendar with neat colored blocks in a dark modern office, "
+            "warm golden light, cinematic 8k",
+        ],
+        "captions": [
+            "POV: this AI tool saves you 5 hours a week",
+            "1. Draft your emails in seconds",
+            "2. Summarize any PDF in one click",
+            "3. Turn messy notes into a study plan",
+            "Save this for your next busy week.",
+        ],
+        "cards": [
+            ["Email", "Draft", "Sent"],
+            ["PDF", "Summary", "Done"],
+            ["Notes", "Plan", "Study"],
+            ["Week", "Free time", "Repeat"],
+        ],
+    },
+    {
+        "slug": "study_hacks",
+        "header": "STUDY SMARTER",
+        "footer": "Screenshot this before finals.",
+        "prompts": [
+            "study desk with a kitchen timer and an open textbook, warm lamp light, "
+            "dark background, photorealistic 8k",
+            "flashcards fanned out on a wooden table, warm side light, shallow depth of field",
+            "bedroom at night with a book and a phone face down on a nightstand, "
+            "soft warm light, cinematic",
+            "neat desk covered in colorful sticky notes, warm amber light, photorealistic 8k",
+        ],
+        "captions": [
+            "POV: you study less and remember more",
+            "1. Study in 25 minute sprints",
+            "2. Quiz yourself instead of rereading",
+            "3. Sleep before the exam, not after",
+            "Screenshot this before finals.",
+        ],
+        "cards": [
+            ["25 min", "Focus", "Break"],
+            ["Recall", "Flashcards", "Quiz"],
+            ["Sleep", "8 hours", "Exam"],
+            ["Notes", "Review", "Repeat"],
+        ],
+    },
+    {
+        "slug": "phone_tips",
+        "header": "PHONE TIPS",
+        "footer": "Your phone just got an upgrade.",
+        "prompts": [
+            "smartphone on a dark marble table with a glowing screen, warm orange light, "
+            "photorealistic 8k",
+            "phone on a nightstand next to a crescent moon glow, dark room, warm light, "
+            "cinematic",
+            "hand holding a smartphone over a grid of app icons, dark background, warm "
+            "amber rim light, photorealistic",
+            "phone charging on a dark wooden desk beside a small plant, warm golden light",
+        ],
+        "captions": [
+            "POV: your phone is hiding these features",
+            "1. Check your battery health",
+            "2. Schedule focus mode for bedtime",
+            "3. Hide apps you never open",
+            "Your phone just got an upgrade.",
+        ],
+        "cards": [
+            ["Battery", "Health", "Check"],
+            ["Focus", "Bedtime", "Night"],
+            ["Apps", "Hide", "Clean"],
+            ["Settings", "Review", "Done"],
+        ],
+    },
+    {
+        "slug": "subscriptions",
+        "header": "MONEY LEAKS",
+        "footer": "Five minutes now saves money every month.",
+        "prompts": [
+            "credit card and a coffee cup on a dark table, warm amber light, "
+            "shallow depth of field, photorealistic 8k",
+            "open notebook with a handwritten budget next to a calculator, warm lamp light, "
+            "cinematic",
+            "ceramic piggy bank on a wooden shelf in a dark room, warm golden light, "
+            "photorealistic 8k",
+            "phone showing a generic banking dashboard on a dark desk, warm orange glow, "
+            "cinematic",
+        ],
+        "captions": [
+            "POV: you're paying for stuff you forgot about",
+            "1. Scan your bank for recurring charges",
+            "2. Cancel the free trials you forgot",
+            "3. Move savings into a separate account",
+            "Five minutes now saves money every month.",
+        ],
+        "cards": [
+            ["Charges", "Review", "Cut"],
+            ["Trials", "Cancel", "Saved"],
+            ["Savings", "Separate", "Goal"],
+            ["Monthly", "Check", "Repeat"],
+        ],
+    },
+    {
+        "slug": "garlic_pasta",
+        "header": "5 MINUTE DINNER",
+        "footer": "Save this for your next lazy night.",
+        "prompts": [
+            "bowl of steaming spaghetti topped with parmesan on a dark table, moody kitchen "
+            "light, photorealistic 8k",
+            "close-up of butter and garlic sizzling in a pan, warm golden light, "
+            "shallow depth of field, cinematic",
+            "wooden board with chili flakes and grated parmesan, dark background, warm light, "
+            "photorealistic",
+            "finished pasta plated with fresh basil on a dark table, warm side light, "
+            "editorial food photography",
+        ],
+        "captions": [
+            "POV: dinner in 5 minutes",
+            "1. Boil the pasta, save a cup of water",
+            "2. Melt butter with garlic and chili",
+            "3. Toss with parmesan and the water",
+            "Save this for your next lazy night.",
+        ],
+        "cards": [
+            ["Boil", "Pasta", "Save water"],
+            ["Garlic", "Butter", "Chili"],
+            ["Toss", "Parmesan", "Plate"],
+            ["Dinner", "5 min", "Eat"],
+        ],
+    },
+    {
+        "slug": "desk_stretch",
+        "header": "DESK RESET",
+        "footer": "Three minutes. Save this for later.",
+        "prompts": [
+            "cozy home office desk with a laptop and a plant, warm light, photorealistic 8k",
+            "minimalist yoga mat in a sunlit room, soft warm light, cinematic",
+            "office chair beside a window at sunset, warm golden light, photorealistic 8k",
+            "water bottle and sneakers by a door at golden hour, warm light, cinematic",
+        ],
+        "captions": [
+            "POV: your neck hurts after work",
+            "1. Roll your shoulders back 10 times",
+            "2. Tilt your ear toward each shoulder",
+            "3. Stand up and move every hour",
+            "Three minutes. Save this for later.",
+        ],
+        "cards": [
+            ["Shoulders", "10 reps", "Breathe"],
+            ["Neck", "Tilt", "Hold"],
+            ["Stand", "Hourly", "Move"],
+            ["3 min", "Desk", "Done"],
+        ],
+    },
 ]
 
 FONT_CANDIDATES = [
@@ -71,20 +215,12 @@ def fit_cover(img):
     return img.crop((left, top, left + W, top + H))
 
 
-CARD_SETS = [
-    ["Alarm", "Calendar", "Wake up"],
-    ["Inbox", "Summary", "Coffee"],
-    ["Tasks", "Todoist", "Ready"],
-    ["Calendar", "Planner", "Set once"],
-]
-
-
-def fallback_art(seed):
+def fallback_art(spec, i):
     """Dark editorial background with topic-matched workflow cards.
 
     Used only if Pollinations fails, so it still matches the topic.
     """
-    labels = CARD_SETS[seed % len(CARD_SETS)]
+    labels = spec["cards"][i]
     img = Image.new("RGBA", (W, H), (12, 9, 6, 255))
 
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -102,12 +238,12 @@ def fallback_art(seed):
 
     d = ImageDraw.Draw(img)
     accent = (255, 170, 60, 255)
-    d.text((W // 2, 260), "AUTOPILOT MORNING", font=font(40), fill=accent, anchor="mm")
+    d.text((W // 2, 260), spec["header"], font=font(40), fill=accent, anchor="mm")
 
     cw, ch, gap, top = 840, 240, 150, 560
     x0 = (W - cw) // 2
-    for i, label in enumerate(labels):
-        y0 = top + i * (ch + gap)
+    for k, label in enumerate(labels):
+        y0 = top + k * (ch + gap)
         d.rounded_rectangle((x0, y0, x0 + cw, y0 + ch), radius=34,
                             fill=(28, 20, 14, 255), outline=accent, width=4)
         d.rounded_rectangle((x0 + 36, y0 + 40, x0 + 106, y0 + 110), radius=16, fill=accent)
@@ -116,41 +252,48 @@ def fallback_art(seed):
                             fill=(90, 70, 50, 255))
         d.rounded_rectangle((x0 + 36, y0 + 190, x0 + cw - 240, y0 + 212), radius=11,
                             fill=(70, 55, 40, 255))
-        if i < len(labels) - 1:
+        if k < len(labels) - 1:
             ax = W // 2
             y_a, y_b = y0 + ch + 14, y0 + ch + gap - 14
             d.line([(ax, y_a), (ax, y_b)], fill=accent, width=6)
             d.polygon([(ax - 18, y_b - 18), (ax + 18, y_b - 18), (ax, y_b)], fill=accent)
 
-    d.text((W // 2, 1640), "Set it once. Done.", font=font(44),
+    d.text((W // 2, 1640), spec["footer"], font=font(40),
            fill=(255, 255, 255, 200), anchor="mm")
     return img.convert("RGB")
 
 
-def fetch_image(i, prompt):
+def fetch_image(job):
+    spec, i = job
+    prompt = spec["prompts"][i]
     url = (
         "https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
         + f"?width={W}&height={H}&nologo=true&seed={i}"
     )
+    tag = f"{spec['slug']} image {i + 1}"
     for attempt in range(IMG_RETRIES + 1):
         try:
             resp = requests.get(url, timeout=IMG_TIMEOUT)
-            print(f"Image {i + 1}, attempt {attempt + 1}: HTTP {resp.status_code}, "
+            print(f"{tag}, attempt {attempt + 1}: HTTP {resp.status_code}, "
                   f"{len(resp.content)} bytes")
             resp.raise_for_status()
             img = Image.open(io.BytesIO(resp.content)).convert("RGB")
-            print(f"Image {i + 1}: real Pollinations image loaded ({img.width}x{img.height})")
-            return fit_cover(img)
+            print(f"{tag}: real Pollinations image loaded ({img.width}x{img.height})")
+            return spec["slug"], i, fit_cover(img)
         except Exception as exc:  # network error, timeout, or bad image
-            print(f"Image {i + 1}, attempt {attempt + 1} failed: {exc}")
-    print(f"Image {i + 1}: all attempts failed, using workflow-card fallback")
-    return fallback_art(i)
+            print(f"{tag}, attempt {attempt + 1} failed: {exc}")
+    print(f"{tag}: all attempts failed, using workflow-card fallback")
+    return spec["slug"], i, fallback_art(spec, i)
 
 
 def fetch_all_images():
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        futures = [pool.submit(fetch_image, i, p) for i, p in enumerate(PROMPTS)]
-        return [f.result() for f in futures]
+    jobs = [(spec, i) for spec in VIDEOS for i in range(4)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(fetch_image, jobs))
+    images = {spec["slug"]: [None] * 4 for spec in VIDEOS}
+    for slug, i, img in results:
+        images[slug][i] = img
+    return images
 
 
 def vignette_mask():
@@ -169,28 +312,27 @@ def sparkle(d, cx, cy, r, fill):
     d.polygon(pts, fill=fill)
 
 
-def caption_layer(text):
+def caption_layer(text, first=False):
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     f = font(96)
-    has_sparkle = "✨" in text
-    text = text.replace("✨", "").strip()
     lines = textwrap.wrap(text, width=16)
     y = int(H * 0.36)
     for line in lines:
         d.text((W // 2, y), line, font=f, fill=(255, 255, 255, 255), anchor="mm",
                stroke_width=14, stroke_fill=(0, 0, 0, 255))
         y += 110
-    if has_sparkle:
+    if first:
         sparkle(d, W // 2, int(H * 0.36) - 150, 46, (255, 210, 90, 255))
     return layer
 
 
 def compose(f, imgs, vign, caps):
     t = f / FPS
-    idx = min(int(t // SEG), len(CAPTIONS) - 1)
+    n = len(caps)
+    idx = min(int(t // SEG), n - 1)
     seg_start = idx * SEG
-    seg_len = SEG if idx < len(CAPTIONS) - 1 else DURATION - (len(CAPTIONS) - 1) * SEG
+    seg_len = SEG if idx < n - 1 else DURATION - (n - 1) * SEG
     local = min(1.0, (t - seg_start) / seg_len)
 
     # Ken Burns: slow zoom-in during each segment.
@@ -273,9 +415,9 @@ def make_audio():
         wf.writeframes(pcm)
 
 
-def render_video(imgs):
-    vign = vignette_mask()
-    caps = [caption_layer(c) for c in CAPTIONS]
+def render_video(spec, imgs, vign):
+    out_path = os.path.join(OUT_DIR, f"{spec['slug']}.mp4")
+    caps = [caption_layer(c, first=(k == 0)) for k, c in enumerate(spec["captions"])]
     frame_count = int(round(DURATION * FPS))
     ffmpeg = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error",
@@ -286,21 +428,24 @@ def render_video(imgs):
          "-c:v", "libx264", "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "4.0",
          "-r", "30", "-s", "1080x1920",
          "-c:a", "aac", "-ar", "44100", "-b:a", "128k",
-         "-movflags", "+faststart", "-shortest", OUT],
+         "-movflags", "+faststart", "-shortest", out_path],
         stdin=subprocess.PIPE,
     )
     for f in range(frame_count):
         ffmpeg.stdin.write(compose(f, imgs, vign, caps).tobytes())
     ffmpeg.stdin.close()
     if ffmpeg.wait() != 0:
-        raise RuntimeError("ffmpeg failed while encoding the video")
+        raise RuntimeError(f"ffmpeg failed while encoding {out_path}")
+    print(f"Wrote {out_path} ({DURATION:.1f}s)")
 
 
 def main():
-    imgs = fetch_all_images()
+    os.makedirs(OUT_DIR, exist_ok=True)
+    images = fetch_all_images()
     make_audio()
-    render_video(imgs)
-    print(f"Wrote {OUT} ({DURATION:.1f}s)")
+    vign = vignette_mask()
+    for spec in VIDEOS:
+        render_video(spec, images[spec["slug"]], vign)
 
 
 if __name__ == "__main__":
