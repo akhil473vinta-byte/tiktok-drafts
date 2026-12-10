@@ -1,0 +1,45 @@
+name: render-tiktok
+
+on:
+  push:
+    paths:
+      - "script.json"
+      - "render_video.py"
+      - "requirements.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      - name: Render video
+        run: python render_video.py
+
+      - name: Commit rendered video
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add final_tiktok.mp4
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Render final_tiktok.mp4 [skip ci]"
+            git push
+          fi
