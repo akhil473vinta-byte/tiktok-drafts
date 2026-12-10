@@ -1,12 +1,12 @@
 {
   "voice": "en-US-AndrewMultilingualNeural",
-  "hook_label": "I TRIED TO HIDE FROM MY ALARM",
-  "hook": "I tried to hide from my alarm clock. It won.",
+  "hook_label": "WORST BANK ROBBERY EVER",
+  "hook": "This bank robber wrote his password on the note.",
   "lines": [
-    "It knows where I sleep.",
-    "So I put it in the closet.",
-    "It found a way out somehow.",
-    "Now it is on my phone too.",
-    "Tag someone who lost to an alarm."
+    "He handed it to the teller.",
+    "The teller read it out loud.",
+    "Then asked if he wanted a receipt.",
+    "He said yes, obviously.",
+    "Tag the friend who would do this."
   ]
 }
