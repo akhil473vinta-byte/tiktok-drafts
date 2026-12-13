@@ -1,0 +1,20 @@
+{
+  "duration": 15,
+  "name": "BOB",
+  "shirt": "#0085ff",
+  "captionColor": "#ffea28",
+  "shots": [
+    { "at": 0, "scene": "hero" },
+    { "at": 3, "scene": "showcase" },
+    { "at": 6, "scene": "head_stack", "prop": "anvil", "shake": 0.35 },
+    { "at": 9, "scene": "scale_character", "scale": 3 },
+    { "at": 11.5, "scene": "rain_from_sky", "prop": "pizza", "count": 40, "window": 1 }
+  ],
+  "lines": [
+    [0, "In this town, the rules are wild."],
+    [3, "Meet the props."],
+    [6.3, "Anvil drop!"],
+    [9.2, "Now I'm giant."],
+    [11.5, "Pizza rain!"]
+  ]
+}
