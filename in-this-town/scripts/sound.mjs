@@ -5,8 +5,13 @@ const rate = 44100,
   tau = Math.PI * 2;
 const index = (t) => Math.round(rate * t);
 
-// Narrator order: macOS say, then espeak-ng (Linux sandboxes), then edge-tts when it is installed.
-// The renderer never falls back to a silent track.
+// Voice order: macOS say, then edge-tts (expressive Microsoft neural voice, needs internet, used on GitHub Actions),
+// then espeak-ng as the offline fallback. If a voice fails mid-render, the next one takes over with a warning.
+const EDGE_VOICE = 'en-IN-PrabhatNeural';
+const EDGE_RATE = '+15%';
+const EDGE_PITCH = '+8Hz';
+const failed = new Set();
+
 function hasCommand(cmd) {
   try {
     run('which', [cmd], { stdio: 'ignore' });
@@ -15,29 +20,49 @@ function hasCommand(cmd) {
     return false;
   }
 }
-function narrator() {
-  if (process.platform === 'darwin' && hasCommand('say')) return 'say';
-  if (hasCommand('espeak-ng')) return 'espeak-ng';
-  if (hasCommand('edge-tts')) return 'edge-tts';
-  throw Error('No narrator found. On Linux run: apt-get install -y espeak-ng. On macOS, say is built in.');
+function engines() {
+  const list = [];
+  if (process.platform === 'darwin' && hasCommand('say')) list.push('say');
+  if (hasCommand('edge-tts')) list.push('edge-tts');
+  if (hasCommand('espeak-ng')) list.push('espeak-ng');
+  if (!list.length)
+    throw Error('No narrator found. Install one: pip install edge-tts, or apt-get install -y espeak-ng. On macOS, say is built in.');
+  return list;
 }
 
-function speak(text, base, voice, duration) {
-  const engine = narrator();
+function synth(engine, text, base, voice, duration) {
   let file;
   if (engine === 'say') {
     const wpm = Math.round(Math.max(158, Math.min(215, (60 * text.split(/\s+/).length) / duration)));
     file = base + '.aiff';
     run('say', ['-v', voice || 'Samantha', '-r', String(wpm), '-o', file, '--', text]);
-  } else if (engine === 'espeak-ng') {
-    // Pitch 45 and speed 165 give a clear comic voice. The tempo step below fits it to the gap.
+  } else if (engine === 'edge-tts') {
+    file = base + '.mp3';
+    const edgeVoice = voice && voice.includes('Neural') ? voice : EDGE_VOICE;
+    run('edge-tts', ['--voice', edgeVoice, `--rate=${EDGE_RATE}`, `--pitch=${EDGE_PITCH}`, '--text', text, '--write-media', file], {
+      stdio: 'pipe',
+    });
+    if (!fs.existsSync(file) || fs.statSync(file).size === 0) throw Error('edge-tts wrote no audio');
+  } else {
+    // Offline fallback. Pitch 45 and speed 165 give a clear comic voice.
     file = base + '.wav';
     const espeakVoice = voice && /^[a-z]{2}(-[a-z]+)?$/i.test(voice) ? voice : 'en-us';
     run('espeak-ng', ['-v', espeakVoice, '-s', '165', '-p', '45', '-w', file, '--', text]);
-  } else {
-    file = base + '.mp3';
-    const edgeVoice = voice && voice.includes('Neural') ? voice : 'en-US-AndrewNeural';
-    run('edge-tts', ['--voice', edgeVoice, '--text', text, '--write-media', file]);
+  }
+  return file;
+}
+
+function speak(text, base, voice, duration) {
+  let file = null;
+  while (!file) {
+    const engine = engines().find((e) => !failed.has(e));
+    if (!engine) throw Error('Every narrator failed. Check the network for edge-tts or install espeak-ng.');
+    try {
+      file = synth(engine, text, base, voice, duration);
+    } catch (error) {
+      failed.add(engine);
+      console.warn(`${engine} failed (${String(error.message).split('\n')[0]}). Switching narrator.`);
+    }
   }
   const decode = (filter) => {
     const bytes = run(
@@ -72,8 +97,8 @@ export function score(plan, dir, voice, end) {
         amp * Math.min(1, j / 125) * Math.pow(1 - x, 2.4) * (Math.sin(phase) + 0.19 * Math.sin(phase * 2));
     }
   }
-  // Low impact thud for landings, hits and screen shake.
-  const impact = (time, amp = 0.09) => note(time, 0.22, 95, amp, -70);
+  // Low impact thud for landings, hits and screen shake. Louder so the comedy beats land.
+  const impact = (time, amp = 0.16) => note(time, 0.22, 95, amp, -70);
 
   // Plucked marimba, bass and kick. The same seed and timeline always produce the same mix.
   if (plan.music !== false)
@@ -91,23 +116,23 @@ export function score(plan, dir, voice, end) {
   // Sound effects for each shot. Timings match the choreography in town.js.
   for (const shot of plan.shots) {
     const { scene, at, coins, shake } = shot;
-    if (scene === 'flight') note(at, 0.468, 504, 0.092, 1230);
+    if (scene === 'flight') note(at, 0.468, 504, 0.16, 1230);
     if (['coins', 'reward', 'pet'].includes(scene) || coins) {
-      for (let i = 0; i < 5; i++) note(at + 0.074 * i, 0.351, [880, 1109, 1318, 1760, 2217][i], 0.092);
+      for (let i = 0; i < 5; i++) note(at + 0.074 * i, 0.351, [880, 1109, 1318, 1760, 2217][i], 0.16);
     }
     if (scene === 'rain_from_sky') {
       const n = shot.count ?? 40,
         win = shot.window ?? 1.6;
-      note(at, 0.6, 300, 0.03, 900); // whoosh as the rain starts
-      for (let i = 0; i < n; i++) impact(at + (i / n) * win + 0.75, 0.03);
+      note(at, 0.6, 300, 0.09, 900); // whoosh as the rain starts
+      for (let i = 0; i < n; i++) impact(at + (i / n) * win + 0.75, 0.07);
     }
     if (scene === 'head_stack') {
       const n = shot.count ?? 1;
-      for (let i = 0; i < n; i++) impact(at + 0.3 + i * 0.5 + 0.45, 0.1);
+      for (let i = 0; i < n; i++) impact(at + 0.3 + i * 0.5 + 0.45, 0.2);
     }
-    if (scene === 'scale_character') note(at, 0.6, 200, 0.05, 500); // rising bwoop
-    if (scene === 'camera_shake') impact(at, 0.14);
-    if (shake) impact(at, 0.12);
+    if (scene === 'scale_character') note(at, 0.6, 200, 0.1, 500); // rising bwoop
+    if (scene === 'camera_shake') impact(at, 0.26);
+    if (shake) impact(at, 0.22);
   }
 
   plan.words = [];
