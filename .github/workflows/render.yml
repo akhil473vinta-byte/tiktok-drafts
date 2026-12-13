@@ -27,17 +27,17 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install FFmpeg, espeak-ng (offline fallback) and edge-tts (main narrator)
+      - name: Install FFmpeg, espeak-ng (fallback) and piper-tts (main narrator)
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg espeak-ng
-          pip install edge-tts
+          pip install piper-tts
 
-      - name: Diagnose edge-tts (non-blocking)
-        continue-on-error: true
+      - name: Download piper voice (en_US-ryan-high)
         run: |
-          edge-tts --voice en-IN-PrabhatNeural --rate=+15% --pitch=+8Hz --text "Diagnostic line." --write-media /tmp/diag.mp3 2>&1 | tail -15
-          ls -la /tmp/diag.mp3 || echo "no diagnostic audio"
+          curl -sSfL -o /tmp/voice.onnx https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/ryan/high/en_US-ryan-high.onnx
+          curl -sSfL -o /tmp/voice.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/ryan/high/en_US-ryan-high.onnx.json
+          test -s /tmp/voice.onnx
 
       - name: Move files and patch town.js
         run: |
