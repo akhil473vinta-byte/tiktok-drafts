@@ -1,0 +1,53 @@
+name: render story3d
+
+on:
+  push:
+    paths:
+      - in-this-town/scripts/story3d.js
+      - in-this-town/scripts/story3d.html
+      - in-this-town/scripts/story3d.mjs
+      - .github/workflows/render-story3d.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: final-video
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ffmpeg, espeak-ng, fonts
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
+
+      - name: Install edge-tts and three.js / puppeteer-core
+        run: |
+          pip install edge-tts
+          cd in-this-town && npm install --no-audit --no-fund
+
+      - name: Render 30s 3D story
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          CI: "true"
+        run: node in-this-town/scripts/story3d.mjs
+
+      - name: Commit video
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add final_tiktok.mp4
+          git diff --cached --quiet || git commit -m "Render 3D story video"
+          git push
