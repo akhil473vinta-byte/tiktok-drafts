@@ -2,19 +2,23 @@
   "duration": 28,
   "shirt": "#0085ff",
   "captionColor": "#ffea28",
-  "reps": 3,
+  "reps": 40,
   "shots": [
-    { "at": 0, "scene": "rain_from_sky", "prop": "anvil", "count": 1, "window": 0.5, "spread": 1, "shake": 0.35 },
-    { "at": 5, "scene": "rain_from_sky", "prop": "pizza", "count": 50, "window": 1.2 },
-    { "at": 12, "scene": "scale_character", "scale": 3, "shake": 0.3 },
-    { "at": 19, "scene": "gym", "id": 5 },
-    { "at": 25, "scene": "pet", "pet": "penguin", "coins": true }
+    { "at": 0, "scene": "rain_from_sky", "prop": "cash_stack", "count": 14, "window": 0.8 },
+    { "at": 4, "scene": "head_stack", "prop": "anvil", "shake": 0.35 },
+    { "at": 8, "scene": "rain_from_sky", "prop": "pizza", "count": 40, "window": 1.2 },
+    { "at": 12, "scene": "scale_character", "scale": 0.3 },
+    { "at": 16, "scene": "door" },
+    { "at": 20, "scene": "gym", "id": 5 },
+    { "at": 24, "scene": "rain_from_sky", "prop": "cash_stack", "count": 40, "window": 1 }
   ],
   "lines": [
-    [0, "In this town, NEVER complain out loud. I said my wallet was empty, and a literal anvil dropped on my foot for iron supplements."],
-    [5, "I yelled, Bro, I just want some dough! And fifty pepperoni pizzas rained straight onto my roof!"],
-    [12, "I screamed, I am too small to clean this mess! And the town turned me into a 30 foot giant, crushing my own fence!"],
-    [19, "My grandma walked out, took one look at me, and whispered, I wish you were quiet."],
-    [25, "Anyway, I'm a penguin now. Rent is due Friday."]
+    [0, "In this town, every sneeze drops cash from the sky."],
+    [4, "I sneezed twice. Now an anvil sits on my head."],
+    [8, "Third sneeze. Pizza rains from the sky."],
+    [12, "Fourth sneeze. Now I'm tiny."],
+    [16, "A lion knocks. He wants the rent."],
+    [20, "Grandma stares. Then she does forty pull-ups."],
+    [24, "Sneeze. Rent. Repeat."]
   ]
 }
