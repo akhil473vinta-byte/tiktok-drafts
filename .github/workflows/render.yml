@@ -33,6 +33,12 @@ jobs:
           sudo apt-get install -y ffmpeg espeak-ng
           pip install edge-tts
 
+      - name: Diagnose edge-tts (non-blocking)
+        continue-on-error: true
+        run: |
+          edge-tts --voice en-IN-PrabhatNeural --rate=+15% --pitch=+8Hz --text "Diagnostic line." --write-media /tmp/diag.mp3 2>&1 | tail -15
+          ls -la /tmp/diag.mp3 || echo "no diagnostic audio"
+
       - name: Move files and patch town.js
         run: |
           mv -f package-lock.json in-this-town/package-lock.json && mv -f town.js in-this-town/scripts/town.js
