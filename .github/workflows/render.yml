@@ -1,45 +1,52 @@
-name: render-tiktok
+name: render-episode
 
 on:
   push:
     paths:
-      - "script.json"
-      - "render_video.py"
-      - "requirements.txt"
+      - "episode.json"
+      - "patch_town.mjs"
+      - "in-this-town/**"
+      - "package-lock.json"
+      - "town.js"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  render:
+  episode:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.11"
+          node-version: "20"
 
-      - name: Install system packages
+      - name: Install FFmpeg and narrator
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          sudo apt-get install -y ffmpeg espeak-ng
 
-      - name: Install Python packages
-        run: pip install -r requirements.txt
+      - name: Move files and patch town.js
+        run: |
+          mv -f package-lock.json in-this-town/package-lock.json && mv -f town.js in-this-town/scripts/town.js
+          node patch_town.mjs
 
-      - name: Render videos
-        run: python render_video.py
+      - name: Install JS packages
+        run: cd in-this-town && npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: Commit rendered videos
+      - name: Render episode
+        run: CHROME_PATH=/usr/bin/google-chrome CI=true node in-this-town/scripts/make.mjs --plan episode.json --out final_tiktok.mp4
+
+      - name: Commit episode video
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add videos/
+          git add final_tiktok.mp4
           if git diff --cached --quiet; then
             echo "No changes to commit"
           else
-            git commit -m "Render TikTok videos"
+            git commit -m "Render episode video"
             git push
           fi
