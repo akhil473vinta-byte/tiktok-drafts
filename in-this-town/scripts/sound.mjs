@@ -5,11 +5,9 @@ const rate = 44100,
   tau = Math.PI * 2;
 const index = (t) => Math.round(rate * t);
 
-// Voice order: macOS say, then edge-tts (expressive Microsoft neural voice, needs internet, used on GitHub Actions),
-// then espeak-ng as the offline fallback. If a voice fails mid-render, the next one takes over with a warning.
-const EDGE_VOICE = 'en-IN-PrabhatNeural';
-const EDGE_RATE = '+15%';
-const EDGE_PITCH = '+8Hz';
+// Voice order: macOS say, then piper (offline neural voice; model at PIPER_MODEL or /tmp/voice.onnx),
+// then espeak-ng only if piper is missing or fails. A failed voice is skipped for the rest of the render, with a warning.
+const PIPER_MODEL = process.env.PIPER_MODEL || '/tmp/voice.onnx';
 const failed = new Set();
 
 function hasCommand(cmd) {
@@ -23,10 +21,10 @@ function hasCommand(cmd) {
 function engines() {
   const list = [];
   if (process.platform === 'darwin' && hasCommand('say')) list.push('say');
-  if (hasCommand('edge-tts')) list.push('edge-tts');
+  if (hasCommand('piper') && fs.existsSync(PIPER_MODEL)) list.push('piper');
   if (hasCommand('espeak-ng')) list.push('espeak-ng');
   if (!list.length)
-    throw Error('No narrator found. Install one: pip install edge-tts, or apt-get install -y espeak-ng. On macOS, say is built in.');
+    throw Error('No narrator found. Install piper-tts with a voice model, or apt-get install -y espeak-ng. On macOS, say is built in.');
   return list;
 }
 
@@ -36,13 +34,11 @@ function synth(engine, text, base, voice, duration) {
     const wpm = Math.round(Math.max(158, Math.min(215, (60 * text.split(/\s+/).length) / duration)));
     file = base + '.aiff';
     run('say', ['-v', voice || 'Samantha', '-r', String(wpm), '-o', file, '--', text]);
-  } else if (engine === 'edge-tts') {
-    file = base + '.mp3';
-    const edgeVoice = voice && voice.includes('Neural') ? voice : EDGE_VOICE;
-    run('edge-tts', ['--voice', edgeVoice, `--rate=${EDGE_RATE}`, `--pitch=${EDGE_PITCH}`, '--text', text, '--write-media', file], {
-      stdio: 'pipe',
-    });
-    if (!fs.existsSync(file) || fs.statSync(file).size === 0) throw Error('edge-tts wrote no audio');
+  } else if (engine === 'piper') {
+    // Text goes in on stdin. Piper writes a WAV at the model's native sample rate.
+    file = base + '.wav';
+    run('piper', ['--model', PIPER_MODEL, '--output_file', file], { input: text, stdio: 'pipe' });
+    if (!fs.existsSync(file) || fs.statSync(file).size === 0) throw Error('piper wrote no audio');
   } else {
     // Offline fallback. Pitch 45 and speed 165 give a clear comic voice.
     file = base + '.wav';
@@ -56,7 +52,7 @@ function speak(text, base, voice, duration) {
   let file = null;
   while (!file) {
     const engine = engines().find((e) => !failed.has(e));
-    if (!engine) throw Error('Every narrator failed. Check the network for edge-tts or install espeak-ng.');
+    if (!engine) throw Error('Every narrator failed. Check the piper voice model or install espeak-ng.');
     try {
       file = synth(engine, text, base, voice, duration);
     } catch (error) {
